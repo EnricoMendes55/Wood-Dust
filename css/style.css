@@ -104,7 +104,7 @@ ol{list-style:none;padding:0;display:grid}
 ol h3{font-size:clamp(2rem,3.2vw,3rem);line-height:1.05;color:var(--ouro);font-style:italic;font-weight:400}
 ol p{max-width:27rem;margin-top:.8rem;font-size:1.15rem}
 
-.quem{display:grid;grid-template-columns:1fr 1.15fr;gap:clamp(2rem,6vw,7rem);align-items:center;padding:calc(var(--ar) + 3rem) 0 var(--ar) var(--lado)}
+.quem{display:grid;grid-template-columns:1fr 1.5fr;gap:clamp(2rem,6vw,7rem);align-items:center;padding:calc(var(--ar) + 3rem) 0 var(--ar) var(--lado)}
 .quem .texto-link{margin-top:1.4rem}
 .quem img{width:100%}
 
