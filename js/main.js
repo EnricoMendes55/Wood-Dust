@@ -24,8 +24,8 @@ form.addEventListener('submit', e => { e.preventDefault(); enviar.click(); });
 
 /* ---------- borda orgânica ---------- */
 const sorteio = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
-$$('[data-borda]').forEach(sec => {
-  const r = sorteio(+sec.dataset.borda * 7919), W = 1800, H = 110, f = [];
+$$('[data-borda],.carregando .abertura').forEach(sec => {
+  const r = sorteio((+sec.dataset.borda || 77) * 7919), W = 1800, H = 110, f = [];
   for (let i = 0; i < 9; i++) f.push([(i + 1) * (1.1 + r()), r() * 6.28, 15 / (i * .75 + 1)]);
   const nos = [0, 1, 2].map(() => [r() * W, 40 + r() * 70, 14 + r() * 16]);
   const y = x => 34 + f.reduce((s, [a, b, c]) => s + Math.sin(x / W * 6.28 * a + b) * c, 0) + nos.reduce((s, [c, l, h]) => s + h * Math.exp(-(((x - c) / l) ** 2)), 0);
@@ -34,7 +34,7 @@ $$('[data-borda]').forEach(sec => {
     for (let x = 0; x <= W; x += rug ? 5 : 9) d += `L${x} ${clamp(y(x) + extra(x) + (rug ? (r() - .5) * rug : 0), 1, H).toFixed(1)}`;
     return d + `L${W} 0Z`;
   };
-  const cor = getComputedStyle(sec).backgroundColor, escuro = sec.classList.contains('escuro');
+  const cor = getComputedStyle(sec).backgroundColor, escuro = sec.matches('.escuro,.abertura');
   const casca = x => 11 + 6 * Math.sin(x / 47) + 4 * Math.sin(x / 13);
   sec.insertAdjacentHTML('beforeend', `<svg class="borda" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
     <path fill="${escuro ? '#6B4326' : '#4A2C19'}" d="${linha(casca, 5)}"/><path fill="${escuro ? '#8A5A33' : '#7A4C2A'}" d="${linha(x => casca(x) * .55, 4)}"/>
@@ -54,7 +54,7 @@ const po = $('.po'), hero = $('.hero'), rato = { x: -999, y: -999, vx: 0, vy: 0 
 let graos = [], pw, ph; const px = po.getContext('2d');
 const novo = () => ({ x: Math.random() * pw, y: Math.random() * ph, z: .25 + Math.random() ** 2, a: Math.random() * 6.3, vx: 0, vy: 0 });
 const medePo = () => {
-  const d = Math.min(devicePixelRatio, 2); pw = hero.clientWidth; ph = hero.clientHeight;
+  const d = Math.min(devicePixelRatio, innerWidth > 820 ? 2 : 1.5); pw = hero.clientWidth; ph = hero.clientHeight;
   po.width = pw * d; po.height = ph * d; px.setTransform(d, 0, 0, d, 0, 0);
   graos = Array.from({ length: Math.min(150, pw / 9) }, novo);
 };
@@ -118,17 +118,23 @@ const preparaGL = () => {
   gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { gl = null; return; }
   gl.useProgram(pr); for (const k of 'RCSGL') U[k] = gl.getUniformLocation(pr, k);
 };
-let ultimo = '';
+let ultimo = '', nitidez = 1, lentos = 0, quadros = 0;
+/* se o aparelho não acompanhar, baixa a resolução do tronco em vez de travar */
+const regula = dt => {
+  if (dt > 250) return; quadros++; if (dt > 24) lentos++;
+  if (quadros === 20) { if (lentos > 9 && nitidez > .45) { nitidez *= .75; ultimo = ''; } quadros = lentos = 0; }
+};
 const pintaAneis = g => {
   if (!gl) return;
-  const d = Math.min(devicePixelRatio, 1.5), w = Math.round(tela.clientWidth * d), hh = Math.round(tela.clientHeight * d), cel = innerWidth <= 820;
+  const d = Math.min(devicePixelRatio, innerWidth > 820 ? 1.5 : 1.25) * nitidez, w = Math.round(tela.clientWidth * d), hh = Math.round(tela.clientHeight * d), cel = innerWidth <= 820;
   const S = cel ? Math.min(w * .56, hh * .33) : Math.min(hh * .56, w * .33);
   const cx = cel ? w * .5 : w * .7, cy = cel ? hh * .64 : hh * .5;
   const lx = alvo ? alvo[0] * d : cx - S * .5, ly = alvo ? hh - alvo[1] * d : cy + S * .7;
   luz[0] += (lx - luz[0]) * .09; luz[1] += (ly - luz[1]) * .09;
   const chave = [w, hh, g.toFixed(4), luz[0] | 0, luz[1] | 0].join(); if (chave === ultimo) return; ultimo = chave;
   if (tela.width !== w || tela.height !== hh) { tela.width = w; tela.height = hh; }
-  gl.viewport(0, 0, w, hh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.viewport(0, 0, w, hh); gl.clearColor(0, 0, 0, 0); gl.disable(gl.SCISSOR_TEST); gl.clear(gl.COLOR_BUFFER_BIT);
+  const raio = Math.ceil(S * (g + .06) * 1.24); gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor(cx - raio), Math.floor(cy - raio), raio * 2, raio * 2);
   gl.uniform2f(U.R, w, hh); gl.uniform2f(U.C, cx, cy); gl.uniform1f(U.S, S); gl.uniform1f(U.G, g); gl.uniform2f(U.L, luz[0], luz[1]);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 };
@@ -143,7 +149,6 @@ const mede = () => {
   else { pecas.style.height = ''; trilho.style.transform = ''; }
 };
 const lerp = (k, v, t = .12) => suave[k] = Math.abs(v - (suave[k] ?? v)) < .0002 ? v : (suave[k] ?? v) + (v - (suave[k] ?? v)) * t;
-const vis = b => b.bottom > 0 && b.top < innerHeight;
 const topoEstado = () => {
   const y = scrollY; topo.classList.toggle('rolou', y > innerHeight * .75);
   if (Math.abs(y - antes) > 6) { topo.classList.toggle('some', y > antes && y > innerHeight * .75); antes = y; }
@@ -158,25 +163,60 @@ trilho.addEventListener('focusin', e => {
   scrollTo({ top: pecas.offsetTop + clamp(p.offsetLeft - innerWidth * .25, 0, percurso), behavior: 'instant' });
 });
 
+/* o laço só roda enquanto alguma seção animada está na tela */
+const naTela = new Set(); let rodando = false, tAntes = 0;
 const quadro = t => {
-  const H = innerHeight, bh = hero.getBoundingClientRect();
-  if (vis(bh)) { pintaPo(t); const p = lerp('h', clamp(-bh.top / H)); fotoHero.style.transform = `translateY(${p * 14}%) scale(${1 + p * .08})`; }
-  const bt = tinta.getBoundingClientRect();
-  if (vis(bt)) { const p = lerp('t', clamp((H * .88 - bt.top) / (bt.height + H * .38))) * (palavras.length + 6); palavras.forEach((s, i) => s.style.opacity = clamp(.2 + (p - i) / 6 * .8, .2, 1)); }
-  const bp = pan.getBoundingClientRect();
-  if (vis(bp)) panImg.style.transform = `translateY(${-19 * lerp('p', clamp((H - bp.top) / (H + bp.height)))}%)`;
-  const bg = pecas.getBoundingClientRect();
-  if (lateral && vis(bg)) trilho.style.transform = `translate3d(${-percurso * lerp('g', clamp(-bg.top / percurso), .14)}px,0,0)`;
-  const bc = proc.getBoundingClientRect();
-  if (vis(bc)) {
-    const p = clamp(-bc.top / (bc.height - H)), e = Math.min(3, Math.floor(p * 4));
-    itens.forEach((li, i) => li.classList.toggle('ativo', i === e));
-    pintaAneis(.31 + .66 * lerp('a', clamp(p * 1.12), .08));
+  const H = innerHeight, dt = t - tAntes; tAntes = t;
+  if (naTela.has(hero)) { const bh = hero.getBoundingClientRect(); pintaPo(t); const p = lerp('h', clamp(-bh.top / H)); fotoHero.style.transform = `translateY(${p * 14}%) scale(${1 + p * .08})`; }
+  if (naTela.has(tinta)) {
+    const bt = tinta.getBoundingClientRect(), p = lerp('t', clamp((H * .88 - bt.top) / (bt.height + H * .38))) * (palavras.length + 6);
+    palavras.forEach((s, i) => { const o = clamp(.2 + (p - i) / 6 * .8, .2, 1).toFixed(2); if (s._o !== o) s.style.opacity = s._o = o; });
   }
-  requestAnimationFrame(quadro);
+  if (naTela.has(pan)) { const b = pan.getBoundingClientRect(); panImg.style.transform = `translateY(${-19 * lerp('p', clamp((H - b.top) / (H + b.height)))}%)`; }
+  if (lateral && naTela.has(pecas)) trilho.style.transform = `translate3d(${-percurso * lerp('g', clamp(-pecas.getBoundingClientRect().top / percurso), .14)}px,0,0)`;
+  if (naTela.has(proc)) {
+    const b = proc.getBoundingClientRect(), p = clamp(-b.top / (b.height - H)), e = Math.min(3, Math.floor(p * 4));
+    if (e !== etapa) { itens.forEach((li, i) => li.classList.toggle('ativo', i === e)); etapa = e; }
+    pintaAneis(.31 + .66 * lerp('a', clamp(p * 1.12), .08)); regula(dt);
+  }
+  if (rodando = naTela.size > 0) requestAnimationFrame(quadro);
 };
-preparaGL(); mede(); topoEstado();
-let espera; addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(() => { mede(); if (calmo) pintaAneis(.97); }, 150); });
-addEventListener('load', mede); document.fonts?.ready.then(mede);
-calmo ? pintaAneis(.97) : requestAnimationFrame(quadro);
+let etapa = -1;
+if (!calmo) {
+  const olho = new IntersectionObserver(es => {
+    es.forEach(e => naTela[e.isIntersecting ? 'add' : 'delete'](e.target));
+    if (naTela.size && !rodando) { rodando = true; requestAnimationFrame(quadro); }
+  }, { rootMargin: '10%' });
+  [hero, tinta, pan, pecas, proc].forEach(s => olho.observe(s));
+}
+/* prepara com antecedência o que pesa: fotos da galeria e o tronco */
+const cedo = (alvo, faz) => new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); faz(); } }, { rootMargin: '150% 0px' }).observe(alvo);
+cedo(pecas, () => $$('img', trilho).forEach(i => i.loading = 'eager'));
+cedo(proc, () => { preparaGL(); if (calmo) pintaAneis(.97); });
+
+mede(); topoEstado();
+let espera, larg = innerWidth, alt = innerHeight;
+addEventListener('resize', () => {
+  /* no celular a barra do navegador some e volta: isso não é uma mudança de tela */
+  if (innerWidth === larg && innerWidth <= 820 && Math.abs(innerHeight - alt) < 160) return;
+  larg = innerWidth; alt = innerHeight; clearTimeout(espera);
+  espera = setTimeout(() => { mede(); ultimo = ''; if (calmo) pintaAneis(.97); }, 150);
+});
+const remede = () => { if (lateral) mede(); };
+addEventListener('load', remede); document.fonts?.ready.then(remede);
+
+/* ---------- abertura ---------- */
+const raiz = document.documentElement, abertura = $('.abertura');
+if (raiz.classList.contains('carregando')) {
+  const voltas = $$('path', abertura), partes = [document.fonts?.ready, fotoHero.decode?.().catch(() => {}), $('img', abertura).decode?.().catch(() => {})];
+  let prontas = 0; const avanca = () => voltas.forEach((v, i) => v.style.strokeDashoffset = 1 - clamp((prontas + 1) - i));
+  const espere = ms => new Promise(ok => setTimeout(ok, ms));
+  requestAnimationFrame(() => requestAnimationFrame(avanca));
+  /* uma volta por vez, no mínimo 1,1 s e no máximo 3 s */
+  const passos = partes.reduce((p, x) => p.then(() => Promise.all([x, espere(230)])).then(() => { prontas++; avanca(); }), espere(180));
+  Promise.race([passos.then(() => espere(420)), espere(3000)]).then(() => {
+    prontas = 4; avanca(); abertura.classList.add('sai'); raiz.classList.add('abrindo');
+    setTimeout(() => raiz.classList.remove('carregando', 'abrindo'), 1000);
+  });
+}
 })();
