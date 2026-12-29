@@ -109,8 +109,8 @@ ol p{max-width:27rem;margin-top:.8rem;font-size:1.15rem}
 .quem img{width:100%}
 
 .avaliacoes{overflow:visible;padding-bottom:var(--ar)}
-.fundo{width:100%;height:clamp(22rem,78vh,46rem);object-fit:cover;-webkit-mask:linear-gradient(#000 45%,#0000);mask:linear-gradient(#000 45%,#0000)}
-.aval-corpo{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(2.5rem,5vw,5rem) 2rem;padding:0 var(--lado);margin-top:-7rem;position:relative}
+.fundo{width:100%;height:clamp(24rem,64vw,112vh);object-fit:cover;object-position:50% 40%;-webkit-mask:linear-gradient(#000 60%,#0000 97%);mask:linear-gradient(#000 60%,#0000 97%)}
+.aval-corpo{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(2.5rem,5vw,5rem) 2rem;padding:0 var(--lado);margin-top:max(-11vw,-11rem);position:relative}
 .nota{grid-column:1/5}
 .nota strong{display:block;font:400 clamp(7rem,15vw,14rem)/.8 Crimson,serif;letter-spacing:-.05em;color:var(--ouro)}
 .nota span{display:block;margin-top:1.6rem;font-size:1.1rem}
