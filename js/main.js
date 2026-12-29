@@ -17,9 +17,10 @@ const recado = () => {
   const d = form.detalhe.value.trim();
   return `Olá, Guilherme! Quero um orçamento para ${form.peca.value}.${d ? ' Detalhes: ' + d : ''}`;
 };
-const mostra = () => previa.textContent = `“${recado()}”`;
+const enviar = $('.enviar');
+const mostra = () => { previa.textContent = `“${recado()}”`; abre(enviar, zap(recado())); };
 form.addEventListener('input', mostra); mostra();
-form.addEventListener('submit', e => { e.preventDefault(); window.open(zap(recado()), '_blank', 'noopener'); });
+form.addEventListener('submit', e => { e.preventDefault(); enviar.click(); });
 
 /* ---------- borda orgânica ---------- */
 const sorteio = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
