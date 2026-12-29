@@ -150,6 +150,8 @@ legend,.campo{font-weight:600}
 [hidden]{display:none!important}
 .zap-fixo{display:none}
 
+/* tablet e janelas quase quadradas: o texto cai sobre a foto */
+@media (min-width:821px) and (max-aspect-ratio:5/4){.hero-foto::after{background:linear-gradient(0deg,#2b1810f2 8%,#2b1810b8 32%,#2b181000 66%)}}
 @media (max-width:820px){
   .catalogo{padding-right:0}
   .linha-cat{display:block}.cab{position:static;padding-right:var(--lado)}
